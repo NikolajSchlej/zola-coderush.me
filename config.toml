@@ -11,8 +11,8 @@ theme = "no-style-please"
 # Whether to automatically compile all Sass files in the sass directory
 compile_sass = true
 
-# Whether to build a search index to be used later on by a JavaScript library
-build_search_index = true
+# The site has no search box, so no search index
+build_search_index = false
 
 # Whether to generate the Atom feed (atom.xml) of all dated pages
 generate_feeds = true
