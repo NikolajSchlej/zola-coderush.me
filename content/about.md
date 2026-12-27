@@ -11,4 +11,4 @@ I have several years of UEFI development experience at [congatec AG](https://con
 
 If for some reason you are interested in my education and stuff, my [ORCID](https://orcid.org/0009-0007-2919-7926) has it all covered. My patents can be found [here](https://patents.justia.com/inventor/nikolaj-schlej).
 
-I'm currently _funemployed_ for actively treating personal health issues, and do not plan to return to any job duties until those issues are fully resolved.
+After a while of being _funemployed_, I returned to Apple, and now work at SEAR as a Trusted Execution / Secure Boot Engineer.
