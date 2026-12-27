@@ -86,7 +86,8 @@ img {
   height: auto;
   margin: 1rem auto;
 }
-main > p:first-child > img { width: 18rem; border-radius: 6px; } // logo that opens a post
+a[href^="../"] > img { cursor: zoom-in; }
+main > p:first-child img { width: 18rem; border-radius: 6px; } // logo that opens a post
 
 // Code
 code {
