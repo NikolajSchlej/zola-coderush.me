@@ -23,26 +23,26 @@ It is also prone to an issue I discovered a while ago and [ranted about on Twitt
 > It would seem the universe does not like its peas mixed with its porridge. [Rosalind Lutece, Bioshock Infinite](https://bioshock.fandom.com/wiki/The_Source_of_Her_Power)
 
 # SecureBoot?
-Another quirk of the early days of UEFI is that the ability to verify signatures on applications and drivers coming from outside the firmware was not originally present in EFI 1.1 or UEFI 2.0, but was added (with a heavy push by Microsoft) later, in 2012, almost a full year after the whole PC industry moved to UEFI-compatible firmware. This means that every IBV (Independent BIOS Vendor) had to invent a firmware update subsystem for their platform first, then make it work reliably enough to be released to the world, then, after a year, marry it with SecureBoot, SMM-based SetVariable, new kinds of authenticated NVRAM variables, and all the other tech required to support SecureBoot in a spec-compliant way.
+Another quirk of the early days of UEFI is that the ability to verify signatures on applications and drivers coming from outside the firmware was not originally present in EFI 1.1 or UEFI 2.0, but was added (with a heavy push by Microsoft) later, in 2012, almost a full year after the whole PC industry moved to UEFI-compatible firmware. This means that every IBV (Independent BIOS Vendor) had to invent a firmware update subsystem for their platform first, then make it work reliably enough to be released to the world, then, after a year, marry it with SecureBoot, SMM-based _SetVariable_, new kinds of authenticated NVRAM variables, and all the other tech required to support SecureBoot in a spec-compliant way.
 
 This situation led to stuff being rushed out of the door in a rather sorry state, many edge cases (like using TE image format instead of PE) being completely untested, Authenticode verification code being broken in many ways and prone to integer overflows at every arithmetic operation, etc.
 
 # Vulnerability?
 I've put off the actual vulnerability details long enough, so now it is time to dig into the issue. But first, a super-quick refresher on how SecureBoot works in any Insyde H2O-based firmware:
-- A driver called BdsDxe enumerates everything that comes from outside the firmware, needs to be executed, and is therefore untrusted - Option ROMs, UEFI drivers, UEFI applications and the OS bootloader that needs to be executed after the firmware is done with itself.
-- To actually perform the Authenticode signature verification, BdsDxe calls into another driver - SecurityStubDxe (don't let the name deceive you, there's nothing _stub_ about it), then depending on the results either transfers control to that verified thing, or ignores it silently, or loudly complains to the user about SecureBoot failure. This uses the spec-defined authenticated NVRAM variables relevant to SecureBoot - _db_, _dbx_, _KEK_, _PK_, _SetupMode_ and so on.
+- A driver called _BdsDxe_ enumerates everything that comes from outside the firmware, needs to be executed, and is therefore untrusted - Option ROMs, UEFI drivers, UEFI applications and the OS bootloader that needs to be executed after the firmware is done with itself.
+- To actually perform the Authenticode signature verification, _BdsDxe_ calls into another driver - _SecurityStubDxe_ (don't let the name deceive you, there's nothing _stub_ about it), then depending on the results either transfers control to that verified thing, or ignores it silently, or loudly complains to the user about SecureBoot failure. This uses the spec-defined authenticated NVRAM variables relevant to SecureBoot - _db_, _dbx_, _KEK_, _PK_, _SetupMode_ and so on.
 - The firmware update mechanism also uses a UEFI application called _isflash.bin_, which the updater application in the OS places onto the EFI System Partition together with the update capsule. The UEFI application is signed by an Insyde certificate, and the public portion of it is stored inside the DXE volume.
-- However, it is BdsDxe that reads the signing certificate for the firmware updater, and SecurityStubDxe that performs Authenticode verification, so there needs to be a mechanism for BdsDxe to relay the certificate to SecurityStubDxe, yet out of all the available options the Insyde engineers of 2012 chose one of the worst - **NVRAM**.
+- However, it is _BdsDxe_ that reads the signing certificate for the firmware updater, and _SecurityStubDxe_ that performs Authenticode verification, so there needs to be a mechanism for _BdsDxe_ to relay the certificate to _SecurityStubDxe_, yet out of all the available options the Insyde engineers of 2012 chose one of the worst - _NVRAM_.
 
 The firmware update is expected to work as follows:
-1. A driver called SecureFlashDxe sets a trigger variable for BdsDxe to load a certificate into a volatile NVRAM variable.
+1. A driver called _SecureFlashDxe_ sets a trigger variable for _BdsDxe_ to load a certificate into a volatile NVRAM variable.
 
-2. BdsDxe does that by setting two variables - the _SecureFlashSetupMode_ trigger, and _SecureFlashCertData_ with a certificate in EFI_SIGNATURE_LIST format.
+2. _BdsDxe_ does that by setting two variables - the _SecureFlashSetupMode_ trigger, and _SecureFlashCertData_ with a certificate in _EFI_SIGNATURE_LIST_ format.
 ![LoadCertificateToVariable function in BdsDxe decompiled by IDA 9.1 with efiXplorer](../hydroph0bia-part1/hp1_loadcerts.png)
-3. SecurityStubDxe reads the trigger and the certificate and, if both are present, attempts the verification process. It does not check whether either variable is volatile or non-volatile, and uses a library function to read them instead of calling the GetVariable runtime service directly.
+3. _SecurityStubDxe_ reads the trigger and the certificate and, if both are present, attempts the verification process. It does not check whether either variable is volatile or non-volatile, and uses a library function to read them instead of calling the _GetVariable_ runtime service directly.
 ![VerifyBySecureFlashSignature function in SecurityStubDxe decompiled by IDA 9.1 with efiXplorer](../hydroph0bia-part1/hp1_verify.png)
 
-_What could go wrong here?_ Well, if we are able to create our own non-volatile _SecureFlashSetupMode_ and _SecureFlashCertData_ without triggering any of the other steps above, SecurityStubDxe will happily see those as if BdsDxe created them, and will blindly trust anything that is correctly signed with the provided certificate, bypassing both SecureBoot and the Insyde signature check on _isflash.bin_.
+_What could go wrong here?_ Well, if we are able to create our own non-volatile _SecureFlashSetupMode_ and _SecureFlashCertData_ without triggering any of the other steps above, _SecurityStubDxe_ will happily see those as if _BdsDxe_ created them, and will blindly trust anything that is correctly signed with the provided certificate, bypassing both SecureBoot and the Insyde signature check on _isflash.bin_.
 
 I wrote a small Windows program to do so. Here it is in full:
 ```cpp
@@ -141,7 +141,7 @@ int main(int argc, char *argv[])
     return EXIT_SUCCESS;
 }
 ```
-Running this tool on Windows as Administrator makes the firmware trust everything signed by our certificate, including UEFI drivers that we can then run rather early in the BDS phase by using the DriverXXXX mechanism. Here is an example of using a signed CrScreenshotDxe driver to get a screenshot of the BIOS Setup screen with SecureBoot enabled.
+Running this tool on Windows as Administrator makes the firmware trust everything signed by our certificate, including UEFI drivers that we can then run rather early in the BDS phase by using the _DriverXXXX_ mechanism. Here is an example of using a signed CrScreenshotDxe driver to get a screenshot of the BIOS Setup screen with SecureBoot enabled.
 ![Screenshot of BIOS Setup screen with SecureBoot enabled](../hydroph0bia-part1/hp1_screenshot.png)
 
 # Outro

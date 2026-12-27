@@ -39,7 +39,7 @@ The comparison results we have here are as follows:
 
 After disassembling both copies of _BdsDxe_, the only relevant change I found is the replacement of a "naked" _gRT->SetVariable_ call (which can't remove special Insyde variables with AW attribute) with a _LibSetSecureVariable_ call (which uses the SMM communication service if available, and will remove this kind of variable).
 
-_SecurityStubDxe_ got a minor fix for its handler of the _ExitBootServices_ event: the new version still flips a global, but doesn't call gBS->CloseEvent on itself. This change is not related to Hydroph0bia at all, and the driver as it is will still trust a "shadowed" version of _SecureFlashCertData_ if an attacker is able to set it somehow.
+_SecurityStubDxe_ got a minor fix for its handler of the _ExitBootServices_ event: the new version still flips a global, but doesn't call _gBS->CloseEvent_ on itself. This change is not related to Hydroph0bia at all, and the driver as it is will still trust a "shadowed" version of _SecureFlashCertData_ if an attacker is able to set it somehow.
 
 _SecureFlashDxe_ got a fair amount of changes:
 - the same replacement of a "naked" _SetVariable_ call with a _LibSetSecureVariable_ call for setting the Insyde special variables as in _BdsDxe_.
@@ -76,7 +76,7 @@ I wrote to Tim Lewis (Insyde CTO) about the fix being somewhat weaker than I exp
 It is nice to see an IBV actually replying to emails, participating in responsible disclosure and coordination, releasing the advisories on time, etc. Way to go, Insyde folks!
 
 # Outro
-I've recently bought an Acer Swift Go 16 to be my personal device-under-test for further investigations into the Insyde H2O platform. The FW for it doesn't have the Hydroph0bia fix yet, but it's properly set up to protect the DXE volume using _FlashDeviceMap_, which in turn is properly protected by _Intel BootGuard_. I hope Acer didn't make any additional messes or add any vulnerabilities of their own, but now I can verify most of the assertions that EDK2, Insyde and Acer could make about the security of that FW. Stay tuned.
+I've recently bought an Acer Swift Go 16 to be my personal device-under-test for further investigations into the Insyde H2O platform. The FW for it doesn't have the Hydroph0bia fix yet, but it's properly set up to protect the DXE volume using _FlashDeviceMap_, which in turn is properly protected by Intel BootGuard. I hope Acer didn't make any additional messes or add any vulnerabilities of their own, but now I can verify most of the assertions that EDK2, Insyde and Acer could make about the security of that FW. Stay tuned.
 
 # Acknowledgements
 I want to thank the Dell security team for releasing the fix sooner than everybody else. I could not have written this post without them. I also want to thank Tim Lewis, Kevin Davis, and the whole Insyde security team for the successful collaboration.

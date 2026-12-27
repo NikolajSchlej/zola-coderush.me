@@ -9,9 +9,9 @@ This post will once again be about a vulnerability I dubbed Hydroph0bia (as a pu
 # Intro
 If you don't understand what the heck is happening here, please read [part 1](../hydroph0bia-part1) first. Already did? Nice, let's continue.
 
-Previously we learned that setting the _SecureFlashSetupMode_ and _SecureFlashCertData_ variables with our custom certificate (in [EFI_SIGNATURE_LIST format](https://uefi.org/specs/UEFI/2.11/32_Secure_Boot_and_Driver_Signing.html#efi-signature-data)) makes _BdsDxe_ trust executables that we signed as if they came from Insyde themselves.
+Previously we learned that setting the _SecureFlashSetupMode_ and _SecureFlashCertData_ variables with our custom certificate (in [_EFI_SIGNATURE_LIST_ format](https://uefi.org/specs/UEFI/2.11/32_Secure_Boot_and_Driver_Signing.html#efi-signature-data)) makes _BdsDxe_ trust executables that we signed as if they came from Insyde themselves.
 
-This automatically means that we can run even in boot modes where nothing but Insyde 1st-party code should be running, and impersonate the firmware updater application, but instead of updating anything we can make arbitrary modifications to the parts of the firmware that are not covered by either Intel BootGuard (or similar AMD technology) or Insyde FlashDeviceMap hashing. UEFITool NE has supported FDM parsing natively since A70, so before trying the attack on your firmware you can check whether the DXE volume can be modified, or you'll have to resort to other exploitation options.
+This automatically means that we can run even in boot modes where nothing but Insyde 1st-party code should be running, and impersonate the firmware updater application, but instead of updating anything we can make arbitrary modifications to the parts of the firmware that are not covered by either Intel BootGuard (or similar AMD technology) or Insyde _FlashDeviceMap_ hashing. UEFITool NE has supported FDM parsing natively since A70, so before trying the attack on your firmware you can check whether the DXE volume can be modified, or you'll have to resort to other exploitation options.
 
 Good (Lenovo IdeaPad 5 Pro 16IAH7):
 ![DXE volume is covered by FDM hashing on Lenovo laptop](../hydroph0bia-part2/hp2_covered.png)
@@ -23,7 +23,7 @@ Our firmware-under-test doesn't cover the DXE volume with any hashes, so if we c
 
 # Firmware Update?
 Let's see how the whole firmware update subsystem works on Insyde H2O:
-- The Insyde H2O updater OS application puts the update capsule and the flash updater UEFI application onto the EFI System Partition (at _/EFI/Insyde/isflash.bin_), sets _SecureFlashTrigger=1_ in a non-volatile _SecureFlashInfo_ variable (using some proprietary mechanisms over SMM, because the variable is "locked" (write-protected) using [VariableLockProtocol](https://github.com/tianocore/edk2/blob/master/MdeModulePkg/Include/Protocol/VariableLock.h) before booting the OS), then reboots the machine.
+- The Insyde H2O updater OS application puts the update capsule and the flash updater UEFI application onto the EFI System Partition (at _/EFI/Insyde/isflash.bin_), sets _SecureFlashTrigger=1_ in a non-volatile _SecureFlashInfo_ variable (using some proprietary mechanisms over SMM, because the variable is "locked" (write-protected) using _[VariableLockProtocol](https://github.com/tianocore/edk2/blob/master/MdeModulePkg/Include/Protocol/VariableLock.h)_ before booting the OS), then reboots the machine.
 - After the reboot, a PEI driver called _SecureFlashPei_ detects the presence of _SecureFlashInfo_, checks if _SecureFlashTrigger_ is 1, and if so, prevents the flash write lock from being engaged. This means the firmware will remain writable after the PEI phase ends.
 - In DXE a driver called _SecureFlashDxe_ also detects the presence of _SecureFlashInfo_, checks the same trigger value, then registers a special callback for _BdsDxe_ to call later to start the update process.
 - _BdsDxe_ also checks for _SecureFlashInfo_ and the trigger, and calls the function that _SecureFlashDxe_ registered before.
@@ -31,7 +31,7 @@ Let's see how the whole firmware update subsystem works on Insyde H2O:
 
 ![Part of SecureFlashCallback showing the control transfer](../hydroph0bia-part2/hp2_callback.png)
 
-As you can see, there is no way for an error returned from _LoadCertificateToVariable_ to influence the _LoadImage_ call, so if we shadow the _SecureFlashCertData_ variable using the _SFCD_ tool from [part 1](../hydroph0bia-part1), it should be successfully consumed by _LoadImage_, our custom-cert-signed _isflash.bin_ should be started, and exploitation should be complete. 
+As you can see, there is no way for an error returned from _LoadCertificateToVariable_ to influence the _LoadImage_ call, so if we shadow the _SecureFlashCertData_ variable using the SFCD tool from [part 1](../hydroph0bia-part1), it should be successfully consumed by _LoadImage_, our custom-cert-signed _isflash.bin_ should be started, and exploitation should be complete. 
 
 Of course, the first attempt at it predictably doesn't work, because of something like a sanity check, or maybe even a naive countermeasure against our attack, that was absent in _BdsDxe_.
 ![LoadCertificateToVariable from SecureFlashDxe](../hydroph0bia-part2/hp2_loadcert.png)
@@ -48,9 +48,9 @@ _VariableRuntimeDxe_ is a giant driver to reverse, so that part was rather __fun
 - Insyde uses AW variables for storing the firmware password and similar things, and there is a very obscure kind of custom AW variable (I expect that code to have never been called or tested before) that can only be set before the start of BDS.
 - There are no other kinds of custom special variables.
 
-This means we are left with an interesting situation: we would be able to set our _SecureFlashCertData_ as a special Insyde AW variable if we could run before BdsDxe, but our callback is executed by _BdsDxe_, so we are in a sort of chicken-and-egg stalemate.
+This means we are left with an interesting situation: we would be able to set our _SecureFlashCertData_ as a special Insyde AW variable if we could run before _BdsDxe_, but our callback is executed by _BdsDxe_, so we are in a sort of chicken-and-egg stalemate.
 
-Now we need to see how exactly _VariableRuntimeDxe_ does its "disable support for setting AW variables", and see if we can maybe prevent it from doing so, or revert that decision somehow. Hooking _[BdsArchProtocol](https://uefi.org/specs/PI/1.8/V2_DXE_Architectural_Protocols.html#boot-device-selection-bds-architectural-protocol)->Entry_ can be done in several ways, and in most cases the hook can be found by searching for uses of BDS_ARCH_PROTOCOL_GUID:
+Now we need to see how exactly _VariableRuntimeDxe_ does its "disable support for setting AW variables", and see if we can maybe prevent it from doing so, or revert that decision somehow. Hooking _[BdsArchProtocol](https://uefi.org/specs/PI/1.8/V2_DXE_Architectural_Protocols.html#boot-device-selection-bds-architectural-protocol)->Entry_ can be done in several ways, and in most cases the hook can be found by searching for uses of _BDS_ARCH_PROTOCOL_GUID_:
 ![Registration of BdsEntryHook in VariableRuntimeDxe](../hydroph0bia-part2/hp2_locatebdsarch.png)
 
 Then we can immediately see the hook that is getting registered:
@@ -67,12 +67,12 @@ To trigger the firmware update process we need to somehow bypass the write prote
   and intended for use as a means to mark a variable read-only after the event
   EFI_END_OF_DXE_EVENT_GUID is signaled.
   
-  As is customary in UEFI land, this is **utter bullshit**, because one of the main uses of VariableLock is to lock the _Setup_ variable, but locking it at EndOfDxe would make the BIOS Setup application unusable. Instead _BdsDxe_ locks all variables marked by _VariableLockProtocol->RequestToLock_ right before transferring control to the bootloader, which is late enough for all non-bootloader kinds of external executables to have already been executed. We don't want to mess with OptionROMs here just yet, but there's another obscure mechanism to run UEFI drivers early in BDS - [DriverXXXX](https://uefi.org/specs/UEFI/2.10_A/03_Boot_Manager.html):
+  As is customary in UEFI land, this is **utter bullshit**, because one of the main uses of _VariableLock_ is to lock the _Setup_ variable, but locking it at _EndOfDxe_ would make the BIOS Setup application unusable. Instead _BdsDxe_ locks all variables marked by _VariableLockProtocol->RequestToLock_ right before transferring control to the bootloader, which is late enough for all non-bootloader kinds of external executables to have already been executed. We don't want to mess with OptionROMs here just yet, but there's another obscure mechanism to run UEFI drivers early in BDS - _[DriverXXXX](https://uefi.org/specs/UEFI/2.10_A/03_Boot_Manager.html)_:
   > Each Driver#### variable contains an EFI_LOAD_OPTION. Each load option variable is appended with a unique number, for example Driver0001, Driver0002, etc. 
   
   > The DriverOrder variable contains an array of UINT16’s that make up an ordered list of the Driver#### variable. The first element in the array is the value for the first logical driver load option, the second element is the value for the second logical driver load option, etc. The DriverOrder list is used by the firmware’s boot manager as the default load order for UEFI drivers that it should explicitly load.
 
-If we put our code into a UEFI driver and arm it for DriverXXXX, it will run before VariableLock is engaged, effectively bypassing it. This can be easily done in a modern UEFI shell using the _bcfg driver add_ command, and we are able to run our driver and UEFI shell because of the vulnerability that allows us to run whatever regardless of SecureBoot state.
+If we put our code into a UEFI driver and arm it for _DriverXXXX_, it will run before _VariableLock_ is engaged, effectively bypassing it. This can be easily done in a modern UEFI shell using the _bcfg driver add_ command, and we are able to run our driver and UEFI shell because of the vulnerability that allows us to run whatever regardless of SecureBoot state.
 
 # UEFI Driver?
 I have some experience in writing UEFI drivers already, so for me this part was trivial. If you want to learn how to write such a driver, the [UEFI Driver Writer's Guide](https://tianocore-docs.github.io/edk2-UefiDriverWritersGuide/draft/) covers a lot of things, and you can also check out open source UEFI drivers like [CrScreenshotDxe](https://github.com/LongSoft/CrScreenshotDxe) as a source of inspiration.
@@ -287,9 +287,9 @@ The PoC is also OEM-agnostic for the most part, so if your PC manufacturer decid
 ![ALL YOUR BASE ARE BELONG TO US](../hydroph0bia-part2/hp2_aybabtu.jpg)
 
 # Outro
-There are several hypotheses I'd still like to check, including using VariableLockProtocol from our driver or otherwise making _SecureFlashCertData_ undeletable without jumping around the hooks, as it turns out that the DriverXXXX load options are still processed even in the firmware update mode (only the ones signed with the certificate from _SecureFlashCertData_ though).
+There are several hypotheses I'd still like to check, including using _VariableLockProtocol_ from our driver or otherwise making _SecureFlashCertData_ undeletable without jumping around the hooks, as it turns out that the _DriverXXXX_ load options are still processed even in the firmware update mode (only the ones signed with the certificate from _SecureFlashCertData_ though).
 
-Another option is to locate EfiBlockDeviceProtocol in our driver and write to flash directly, bypassing the need to do anything but a reset in our _isflash.bin_ stage. This will make the attack almost invisible (it will resemble a memory training error with multiple resets into a black screen followed by "normal" boot).
+Another option is to locate _EfiBlockDeviceProtocol_ in our driver and write to flash directly, bypassing the need to do anything but a reset in our _isflash.bin_ stage. This will make the attack almost invisible (it will resemble a memory training error with multiple resets into a black screen followed by "normal" boot).
 
 In part 3 we will check out how Insyde fixed the issues I've reported, and whether we can do anything with that "fixed" code to regain the capabilities. So far I haven't seen any BIOS update that would have fixed Hydroph0bia, so that will be written and published when OEMs do their part. Stay tuned!
 
