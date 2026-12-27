@@ -1,2 +1,5 @@
 # Mac crap
 .DS_Store
+
+# Output of zola build and zola serve
+/public/
