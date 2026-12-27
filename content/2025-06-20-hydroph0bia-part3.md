@@ -7,11 +7,11 @@ title: "Hydroph0bia (CVE-2025-4275) - a fixed SecureBoot bypass for UEFI-compati
 This post is likely the final one about a vulnerability I dubbed Hydroph0bia (as a pun on Insyde H2O) aka CVE-2025-4275 or INSYDE-SA-2025002. This part is about checking how Insyde fixed the vulnerability and if it's possible to bypass their fixes.
 
 # Intro
-It is always interesting to see how a vulnerability with [a massive supply chain impact](https://x.com/binarly_io/status/1934755097613107562) gets fixed by different OEMs, and how fast they could distribute the fix across their fleets. 
+It is always interesting to see how a vulnerability with [a massive supply chain impact](https://x.com/binarly_io/status/1934755097613107562) gets fixed by different OEMs, and how fast they can distribute the fix across their fleets. 
 
-There been 10 days since the embargo end, and so far the only OEM who successfully delivered BIOS updates with fixes for Hydroph0bia is [Dell](https://www.dell.com/support/kbdoc/en-us/000299521/dsa-2025-149).
+It has been 10 days since the embargo ended, and so far the only OEM that has successfully delivered BIOS updates with fixes for Hydroph0bia is [Dell](https://www.dell.com/support/kbdoc/en-us/000299521/dsa-2025-149).
 
-[Lenovo](https://support.lenovo.com/us/en/product_security/LEN-197020) confirmed they are vulnerable, but will deliver the fixes not earlier than 2025-07-30 (later for some models).
+[Lenovo](https://support.lenovo.com/us/en/product_security/LEN-197020) confirmed they are vulnerable, but will deliver the fixes no earlier than 2025-07-30 (later for some models).
 
 [Framework](https://community.frame.work/t/vulnerable-to-hydroph0bia-secure-boot-bypass-cve-2025-4275/70432/6) confirmed they are vulnerable, but provided no time estimates. 
 
@@ -25,40 +25,40 @@ Before we can compare the images, we need to unwrap them, i.e. remove the data t
 This can be done using the [InsydeImageExtractor tool](https://github.com/LongSoft/InsydeImageExtractor) I wrote 11 years ago (props to Insyde for not updating the file format, once again the motto is "do not fix what is not broken").
 
 # Diffing the update images
-There are several ways to find a difference between UEFI images, I prefer to start with generating UEFITool reports for them, then comparing the reports with a UI text diffing tool ([Beyond Compare](https://www.scootersoftware.com/download) is a good one).
+There are several ways to find a difference between UEFI images. I prefer to start by generating UEFITool reports for them, then comparing the reports with a UI text diffing tool ([Beyond Compare](https://www.scootersoftware.com/download) is a good one).
 ![Reports comparison result](../hydroph0bia-part3/hp3_compare.png)
 
-Looks like we have a fair amount of changes here, but it's certain that not all of them are related to Hydroph0bia. What we are interested in changes to drivers related to the firmware update process, i.e. _BdsDxe_, _SecurityStubDxe_, _SecureFlashDxe_ and alike. Source code updates, especially addions of new code, often make the PE image size bigger, so we expect a fixed driver to be slightly bigger than a vulnerable one.
+Looks like we have a fair amount of changes here, but it's certain that not all of them are related to Hydroph0bia. What we are interested in is changes to drivers related to the firmware update process, i.e. _BdsDxe_, _SecurityStubDxe_, _SecureFlashDxe_ and the like. Source code updates, especially additions of new code, often make the PE image size bigger, so we expect a fixed driver to be slightly bigger than a vulnerable one.
 
 To compare the PE files, we can use one of the two popular solutions, both natively supported by IDA 9.1: [bindiff](https://www.zynamics.com/bindiff.html) or [diaphora](https://github.com/joxeankoret/diaphora). I'll be using the second one just because I already have it installed and ready.
 
 The comparison results we have here are as follows:
-- _BdsDxe_ has the same size (and same base address of 0, so changes could not be explained by relocations alone), likely having minor changes.
+- _BdsDxe_ has the same size (and same base address of 0, so the changes can't be explained by relocations alone), likely having minor changes.
 - _SecurityStubDxe_ got a minor size reduction (32 bytes), likely having minor changes. 
 - _SecureFlashDxe_ got a decent size increase (704 bytes), likely containing the main fix. 
 
-After disassembling both copies of _BdsDxe_ the only relevant change is a replacement on a "naked" _gRT->SetVariable_ call (that could not remove special Insyde variables with AW attribute) with a _LibSetSecureVariable_ call (that uses SMM communication service if available, and will remove such kind of variables).
+After disassembling both copies of _BdsDxe_, the only relevant change I found is the replacement of a "naked" _gRT->SetVariable_ call (which can't remove special Insyde variables with AW attribute) with a _LibSetSecureVariable_ call (which uses the SMM communication service if available, and will remove this kind of variable).
 
-_SecurityStubDxe_ got a minor fix for its handler of _ExitBootServices_ event, the new version still flips a global, but doesn't call gBS->CloseEvent on itself. This changes is not related to Hydroph0bia at all, and the driver as it is will still trust a "shadowed" version of _SecureFlashCertData_ if an attacker will be able to set it somehow.
+_SecurityStubDxe_ got a minor fix for its handler of the _ExitBootServices_ event: the new version still flips a global, but doesn't call gBS->CloseEvent on itself. This change is not related to Hydroph0bia at all, and the driver as it is will still trust a "shadowed" version of _SecureFlashCertData_ if an attacker is able to set it somehow.
 
 _SecureFlashDxe_ got a fair amount of changes:
-- the same replacement of "naked" _SetVariable_ call with a _LibSetSecureVariable_ call for setting the Insyde special variables, that _BdsDxe_ has.
-- the same _ExitBootServices_ event that _SecurityStubDxe_ has.
-- additional countermeasure against variable shadowing was added to the entry point:
+- the same replacement of a "naked" _SetVariable_ call with a _LibSetSecureVariable_ call for setting the Insyde special variables as in _BdsDxe_.
+- the same _ExitBootServices_ event handler fix as in _SecurityStubDxe_.
+- an additional countermeasure against variable shadowing was added to the entry point:
 ![SecureFlashDxe fix](../hydroph0bia-part3/hp3_secureflashdxe_fix.png)
 
-This additional calls attempt to remove _SecureFlashSetupMode_ and _SecureFlashCertData_ variable, if they are set, and guarantee that even if they are set as a special Insyde variable with AW attribute, they will still be removed. 
+These additional calls attempt to remove the _SecureFlashSetupMode_ and _SecureFlashCertData_ variables, if they are set, and guarantee that even if they are set as a special Insyde variable with AW attribute, they will still be removed. 
 
-The driver also now registers a _[VariablePolicy](https://microsoft.github.io/mu/dyn/mu_basecore/MdeModulePkg/Library/VariablePolicyLib/ReadMe/)_ for both variables mentioned above, so that they could not be set from the OS. It is a newer mechanism that was previously used to protect _SecureFlashInfo_ variable, but its default EDK2 implementation also [looks vulnerable](https://github.com/tianocore/edk2/blob/92c714f8b7482f69f6f66bf78b884feacec66fa1/MdeModulePkg/Library/VariablePolicyLib/VariablePolicyLib.c#L41) to the same "flip a global variable to disable the whole thing" approach we used to defeat _InsydeVariableLock_ in [part 2](../hydroph0bia-part2). As I do not have any formally-affected-now-fixed HW to actually test that assertion, let's believe it actually does something, for now.
+The driver also now registers a _[VariablePolicy](https://microsoft.github.io/mu/dyn/mu_basecore/MdeModulePkg/Library/VariablePolicyLib/ReadMe/)_ for both variables mentioned above, so that they can't be set from the OS. It is a newer mechanism that was previously used to protect the _SecureFlashInfo_ variable, but its default EDK2 implementation also [looks vulnerable](https://github.com/tianocore/edk2/blob/92c714f8b7482f69f6f66bf78b884feacec66fa1/MdeModulePkg/Library/VariablePolicyLib/VariablePolicyLib.c#L41) to the same "flip a global variable to disable the whole thing" approach we used to defeat _InsydeVariableLock_ in [part 2](../hydroph0bia-part2). As I do not have any formerly-affected-now-fixed HW to actually test that assertion, let's believe it actually does something, for now.
 
 # Does this fix look sound?
-A short answer is __"yes, conditionally"__. The condition here is that an attacker will not find a way to set _SecureFlashCertData_ variable in a way that will bypass both the _VariablePolicy_ and the _LibSetSecureVariable_. It could be possible by manual NVRAM editing using SPI programming HW or a flash write protection bypass, and I expect this kind of attack to still work after the fix. 
+The short answer is __"yes, conditionally"__. The condition here is that an attacker does not find a way to set the _SecureFlashCertData_ variable in a way that will bypass both the _VariablePolicy_ and the _LibSetSecureVariable_. This could be possible via manual NVRAM editing using SPI programming HW or a flash write protection bypass, and I expect this kind of attack to still work after the fix. 
 
-Physical attacks are of course out of scope for UEFI SecureBoot bypasses (because all the TA variables that SB trusts are stored in the same physical storage), but it still leaves the FW updater vulnerable to certificate hijacking (although it doesn't actually give an attacker any further capabilities if arbitrary flash write has already been achieved).
+Physical attacks are of course out of scope for UEFI SecureBoot bypasses (because all the TA variables that SB trusts are stored in the same physical storage), but this still leaves the FW updater vulnerable to certificate hijacking (although it doesn't actually give an attacker any further capabilities if arbitrary flash write has already been achieved).
 
 I do still believe that there's a much better way to fix the issue: __STOP USING NVRAM FOR ANY SECURITY-SENSITIVE APPLICATIONS__. 
 
-There's no need for _SecureFlashCertData_ to be loaded in _BdsDxe_/_CapsuleRuntimeDxe_/_WhateverElseDxe_ and then consumed by _SecurityStubDxe_. The latter might as well react to the presence of _SecureFlashSetupMode_ trigger, then load the certs into memory using the very same _LoadCertificateToVariable_ function once, then use it directly from memory to perform Authenticode verification for any amount of input files. The only possible regression I'd see with this approach is the case where downstream OEMs blindly copypasted the mechanism into their custom drivers, and it will end up broken for them when Insyde applies the update on their side. It is normal for security updates though, so "backwards compat" is a poor reason for not doing the fix properly.
+There's no need for _SecureFlashCertData_ to be loaded in _BdsDxe_/_CapsuleRuntimeDxe_/_WhateverElseDxe_ and then consumed by _SecurityStubDxe_. The latter might as well react to the presence of the _SecureFlashSetupMode_ trigger, then load the certs into memory using the very same _LoadCertificateToVariable_ function once, then use it directly from memory to perform Authenticode verification for any number of input files. The only possible regression I can see with this approach is the case where downstream OEMs blindly copypasted the mechanism into their custom drivers, and it will end up broken for them when Insyde applies the update on their side. That is normal for security updates though, so "backwards compat" is a poor reason for not doing the fix properly.
 
 I wrote to Tim Lewis (Insyde CTO) about the fix being somewhat weaker than I expected it to be, and got a reply from Kevin Devis (Insyde Security Strategist) saying that they did try to fix it _"the right way"_, encountered regressions, then had to do it the way it's currently done.
 
@@ -73,13 +73,13 @@ I wrote to Tim Lewis (Insyde CTO) about the fix being somewhat weaker than I exp
 >Thanks,
 >Kevin
 
-It is nice to see an IBV actually replying to emails, participating in responsible disclosure and coordination, releasing the advisories in time, etc. Way to go, Insyde folks!
+It is nice to see an IBV actually replying to emails, participating in responsible disclosure and coordination, releasing the advisories on time, etc. Way to go, Insyde folks!
 
 # Outro
-I've recently bought an Acer Swift Go 16 to be my personal device-under-test for further investigations into the Insyde H2O platform. The FW for it doesn't have Hydroph0bia fix yet, but it's properly set up to protect DXE volume using _FlashDeviceMap_, which in turn is properly protected by _Intel BootGuard_. I hope Acer didn't make any additional messes or add any vulnerabilities of their own, but now I can verify most of the assertions that EDK2, Insyde and Acer could make about security of that FW. Stay tuned.
+I've recently bought an Acer Swift Go 16 to be my personal device-under-test for further investigations into the Insyde H2O platform. The FW for it doesn't have the Hydroph0bia fix yet, but it's properly set up to protect the DXE volume using _FlashDeviceMap_, which in turn is properly protected by _Intel BootGuard_. I hope Acer didn't make any additional messes or add any vulnerabilities of their own, but now I can verify most of the assertions that EDK2, Insyde and Acer could make about the security of that FW. Stay tuned.
 
 # Acknowledgements
-I want to thank the Dell security team for releasing the fix sooner than everybody else, could not write this post without them. I also want to thank Tim Lewis, Kevin Devis, and the whole Insyde security team for successful collaboration.
+I want to thank the Dell security team for releasing the fix sooner than everybody else. I could not have written this post without them. I also want to thank Tim Lewis, Kevin Devis, and the whole Insyde security team for the successful collaboration.
 
 # Links
 Unwrapped Dell G15 5535 FW images ([older 0.13.0](https://github.com/NikolajSchlej/Hydroph0bia/blob/main/bios_images/dell_g15_5535_0.13.0.bin.zip), [newer 0.14.0](https://github.com/NikolajSchlej/Hydroph0bia/blob/main/bios_images/dell_g15_5535_0.14.0.bin.zip)), UEFITool-generated reports for them ([older](https://github.com/NikolajSchlej/Hydroph0bia/blob/main/patch_diff/0.13.0.bin.report.txt), [newer](https://github.com/NikolajSchlej/Hydroph0bia/blob/main/patch_diff/0.14.0.bin.report.txt)), extracted _BdsDxe_ ([older](https://github.com/NikolajSchlej/Hydroph0bia/blob/main/patch_diff/BdsDxe_old.efi), [newer](https://github.com/NikolajSchlej/Hydroph0bia/blob/main/patch_diff/BdsDxe_new.efi)), _SecurityStubDxe_ ([older](https://github.com/NikolajSchlej/Hydroph0bia/blob/main/patch_diff/SecurityStubDxe_old.efi), [newer](https://github.com/NikolajSchlej/Hydroph0bia/blob/main/patch_diff/SecurityStubDxe_new.efi)) and _SecureFlashDxe_ ([older](https://github.com/NikolajSchlej/Hydroph0bia/blob/main/patch_diff/SecureFlashDxe_old.efi), [newer](https://github.com/NikolajSchlej/Hydroph0bia/blob/main/patch_diff/SecureFlashDxe_new.efi)) are on GitHub.
