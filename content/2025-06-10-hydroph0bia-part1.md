@@ -1,5 +1,8 @@
 ---
 title: "Hydroph0bia (CVE-2025-4275) - a trivial SecureBoot bypass for UEFI-compatible firmware based on Insyde H2O, part 1"
+description: "How two NVRAM variables make Insyde H2O-based firmware trust an attacker's certificate and bypass SecureBoot (CVE-2025-4275)."
+extra:
+  image: "hydroph0bia-part1/hp1_logo.png"
 ---
 
 ![Hydroph0bia logo](../hydroph0bia-part1/hp1_logo.png)

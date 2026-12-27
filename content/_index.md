@@ -1,5 +1,8 @@
 ---
 title: coderush.me
+description: "Personal blog on firmware security, low-level software development, life, cabbages and kings."
+extra:
+  image: "apple-touch-icon.png"
 ---
 
 A little twirl on the Web by [Nikolaj Schlej](./about).

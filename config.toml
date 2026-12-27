@@ -24,6 +24,6 @@ light_theme = "github-light-default"
 dark_theme = "github-dark-dimmed"
 
 [extra]
-twitter_card = false
+twitter_card = true
 favicon = "favicon.ico"
 apple_touch_icon = "apple-touch-icon.png"

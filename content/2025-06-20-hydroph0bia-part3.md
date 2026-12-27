@@ -1,5 +1,8 @@
 ---
 title: "Hydroph0bia (CVE-2025-4275) - a fixed SecureBoot bypass for UEFI-compatible firmware based on Insyde H2O, part 3"
+description: "How Insyde fixed CVE-2025-4275: comparing Dell BIOS updates from before and after the fix, and checking if the fix is sound."
+extra:
+  image: "hydroph0bia-part3/hp3_logo.png"
 ---
 
 ![Hydroph0bia logo](../hydroph0bia-part3/hp3_logo.png)

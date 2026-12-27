@@ -51,7 +51,7 @@
         {% if title %}<meta name="title" content="{{ title }}">{% endif %}
         {% if author %}<meta name="author" content="{{ author }}">{% endif %}
         {% if description %}<meta name="description" content="{{ description }}">{% endif %}
-        <meta name="generator" content="Zola v0.16.1">
+        <meta name="generator" content="Zola">
 
         <meta property="og:type" content="website">
         <meta property="og:url" content="{{ url | safe }}">
@@ -62,15 +62,15 @@
 
         {% set twitter_card = config.extra.twitter_card | default(value=true) %}
         {% if twitter_card != false %}
-        <meta property="twitter:card" content="summary_large_image">
-        <meta property="twitter:url" content="{{ url | safe }}">
-        {% if title %}<meta property="twitter:title" content="{{ title }}">{% endif %}
-        {% if description %}<meta property="twitter:description" content="{{ description }}">{% endif %}
-        {% if image %}<meta property="twitter:image" content="{{ image }}">{% endif %}
+        <meta name="twitter:card" content="summary">
+        <meta name="twitter:url" content="{{ url | safe }}">
+        {% if title %}<meta name="twitter:title" content="{{ title }}">{% endif %}
+        {% if description %}<meta name="twitter:description" content="{{ description }}">{% endif %}
+        {% if image %}<meta name="twitter:image" content="{{ image }}">{% endif %}
         {% endif %}
         
         <link rel="canonical" href="{{ url | safe }}">
-        {% if image %}<link rel="shortcut icon" type="image/x-icon" href="{{ get_url(path=config.extra.logo, trailing_slash=false) }}">{% endif %}
+        {% if config.extra.logo %}<link rel="shortcut icon" type="image/x-icon" href="{{ get_url(path=config.extra.logo, trailing_slash=false) }}">{% endif %}
         <script type="application/ld+json">
             {
                 {% if description %}"description":"{{ description | safe }}",{% endif %}

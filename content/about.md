@@ -1,5 +1,8 @@
 ---
 title: "Who the heck is that Nikolaj Schlej guy?"
+description: "Nikolaj Schlej aka CodeRush, author of UEFITool, on firmware security and low-level software development."
+extra:
+  image: "apple-touch-icon.png"
 ---
 
 # #whoami
