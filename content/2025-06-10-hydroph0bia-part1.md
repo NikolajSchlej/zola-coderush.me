@@ -152,6 +152,8 @@ I'd also like to thank Alex Matrosov and his team at [Binarly.io](https://binarl
 
 There will be a part two of this post, where we'll [use the vulnerability to hijack the firmware update process and obtain full control over the DXE volume](https://youtu.be/1uJF44S0LQw). Stay tuned.
 
+**Update:** [part 2](../hydroph0bia-part2) is out.
+
 # Links
 SFCD tool [source](https://github.com/NikolajSchlej/Hydroph0bia/blob/main/sfcd/sfcd.c) and [binary](https://github.com/NikolajSchlej/Hydroph0bia/blob/main/sfcd/SFCD.exe), original [BIOS region dump](https://github.com/NikolajSchlej/Hydroph0bia/blob/main/bios_images/original.bin), and custom-cert-signed [UEFI Shell](https://github.com/NikolajSchlej/Hydroph0bia/blob/main/signed/shell_signed.efi) and [CrScreenshotDxe](https://github.com/NikolajSchlej/Hydroph0bia/blob/main/signed/crscreenshotdxe_signed.efi) are on GitHub.
 

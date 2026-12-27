@@ -9,7 +9,7 @@ This post is likely the final one about a vulnerability I dubbed Hydroph0bia (as
 # Intro
 It is always interesting to see how a vulnerability with [a massive supply chain impact](https://x.com/binarly_io/status/1934755097613107562) gets fixed by different OEMs, and how fast they can distribute the fix across their fleets. 
 
-It has been 10 days since the embargo ended, and so far the only OEM that has successfully delivered BIOS updates with fixes for Hydroph0bia is [Dell](https://www.dell.com/support/kbdoc/en-us/000299521/dsa-2025-149).
+As of 2025-06-20, 10 days after the embargo ended, the only OEM that has successfully delivered BIOS updates with fixes for Hydroph0bia is [Dell](https://www.dell.com/support/kbdoc/en-us/000299521/dsa-2025-149).
 
 [Lenovo](https://support.lenovo.com/us/en/product_security/LEN-197020) confirmed they are vulnerable, but will deliver the fixes no earlier than 2025-07-30 (later for some models).
 

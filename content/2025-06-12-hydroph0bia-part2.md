@@ -293,6 +293,8 @@ Another option is to locate EfiBlockDeviceProtocol in our driver and write to fl
 
 In part 3 we will check out how Insyde fixed the issues I've reported, and whether we can do anything with that "fixed" code to regain the capabilities. So far I haven't seen any BIOS update that would have fixed Hydroph0bia, so that will be written and published when OEMs do their part. Stay tuned!
 
+**Update:** [part 3](../hydroph0bia-part3) is out.
+
 # Links
 [PoC package](https://github.com/NikolajSchlej/Hydroph0bia/tree/main/sfpoc) for HUAWEI MateBook 14 2023, [modified BIOS region image](https://github.com/NikolajSchlej/Hydroph0bia/blob/main/bios_images/aybabtu_logo.bin), SecureFlashPoC driver [sources](https://github.com/NikolajSchlej/Hydroph0bia/tree/main/SecureFlashPoC) and [custom-cert-signed binary](https://github.com/NikolajSchlej/Hydroph0bia/blob/main/signed/sfpoc_signed.efi), and [custom-cert-signed Intel FPT 16.0](https://github.com/NikolajSchlej/Hydroph0bia/blob/main/signed/fpt16_signed.efi) are on GitHub.
 
