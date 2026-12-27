@@ -1,6 +1,10 @@
 # The URL the site will be built for
 base_url = "https://coderush.me"
 
+# Shown on the homepage and in the feed
+title = "coderush.me"
+author = "Nikolaj Schlej"
+
 # Theme
 theme = "no-style-please"
 
@@ -9,6 +13,9 @@ compile_sass = true
 
 # Whether to build a search index to be used later on by a JavaScript library
 build_search_index = true
+
+# Whether to generate the Atom feed (atom.xml) of all dated pages
+generate_feeds = true
 
 [markdown]
 [markdown.highlighting]
