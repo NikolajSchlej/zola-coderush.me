@@ -155,7 +155,7 @@ There will be a part two of this post where we'll [use the vulnerability to hija
 # Links
 SFCD tool [source](https://github.com/NikolajSchlej/Hydroph0bia/blob/main/sfcd/sfcd.c) and [binary](https://github.com/NikolajSchlej/Hydroph0bia/blob/main/sfcd/SFCD.exe), original [BIOS region dump](https://github.com/NikolajSchlej/Hydroph0bia/blob/main/bios_images/original.bin), and custom-cert-signed [UEFI Shell](https://github.com/NikolajSchlej/Hydroph0bia/blob/main/signed/shell_signed.efi) and [CrScreenshotDxe](https://github.com/NikolajSchlej/Hydroph0bia/blob/main/signed/crscreenshotdxe_signed.efi) are on GitHub.
 
-{{ hr(data_content="footnotes") }}
+{{ <hr data_content="footnotes" /> }}
 
 [^1]: it is useful to assume the OS to be under full attacker control for any kind of firmware security research, with LPEs being dirt-cheap and users still willing to run unknown software downloaded directly from the Web that barrier of entry might as well not exist.
 

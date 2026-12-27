@@ -1,0 +1,7 @@
+{% component hr(data_content="") %}
+<hr data-content="{{ data_content }}">
+{% endcomponent hr %}
+
+{% component iimg(src="", alt="") %}
+<img class="invertable" {% if src %}src="{{ src }}"{% endif %} {% if alt %}alt="{{ alt }}"{% endif %} />
+{% endcomponent iimg %}
