@@ -3,13 +3,13 @@
 :root {
   color-scheme: light dark;
 
-  --bg:      light-dark(#f7f5f0, #1e2022);
+  --bg:      light-dark(#f7f5f0, #191817);
   --text:    light-dark(#35332f, #c9c6bf);
   --muted:   light-dark(#6a665d, #98958d);
   --link:    light-dark(#2b5f8c, #8db4d6);
   --visited: light-dark(#6c4d85, #b7a2cf);
-  --line:    light-dark(#dcd8cd, #3a3d40);
-  --code-bg: light-dark(#eeebe3, #282a2d);
+  --line:    light-dark(#dcd8cd, #383532);
+  --code-bg: light-dark(#eeebe3, #22201f);
   --mark:    light-dark(#f2e4ad, #4f4726);
 
   // Set --prose to var(--mono) to get monospace text everywhere.
