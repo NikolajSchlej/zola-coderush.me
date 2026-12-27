@@ -20,7 +20,8 @@ generate_feeds = true
 [markdown]
 [markdown.highlighting]
 # Any theme from https://textmate-grammars-themes.netlify.app/
-theme = "nord"
+light_theme = "github-light-default"
+dark_theme = "github-dark-dimmed"
 
 [extra]
 twitter_card = false

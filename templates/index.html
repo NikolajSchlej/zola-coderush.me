@@ -2,14 +2,11 @@
 
 {% block content %}
 {{ section.content | safe }}
+<h2>Posts</h2>
 {# Every dated page is a post. Don't set sort_by in _index.md: Zola then skips the undated About page. #}
-<ul>
-<li>posts
-<ul>
+<ul class="posts">
 {% for page in [p for p in section.pages if p.date] | sort(attribute="date") | reverse %}
-<li>{{ page.date }} - <a href="{{ page.permalink | safe }}">{{ page.title }}</a></li>
+<li><time datetime="{{ page.date }}">{{ page.date }}</time> <a href="{{ page.permalink | safe }}">{{ page.title }}</a></li>
 {% endfor %}
-</ul>
-</li>
 </ul>
 {% endblock content %}
